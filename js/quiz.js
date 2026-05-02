@@ -1,7 +1,7 @@
 'use strict';
 
 const TOTAL_QUESTIONS = 10;
-const TIMER_SECONDS   = 15;
+const TIMER_SECONDS   = 20;
 const MAX_SCORE       = TOTAL_QUESTIONS * 10; // 글자만 맞추면 10점 × 10문제 = 100점
 
 const state = {
@@ -123,6 +123,28 @@ sfx.growl.load();
 
 function playCorrect() {
   try { sfx.bark.currentTime = 0;  sfx.bark.play().catch(() => {}); } catch (_) {}
+}
+
+function playCorrectSound() {
+  // Web Audio API로 정답 소리 생성
+  try {
+    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    const oscillator = audioContext.createOscillator();
+    const gainNode = audioContext.createGain();
+    
+    oscillator.connect(gainNode);
+    gainNode.connect(audioContext.destination);
+    
+    // 정답 소리: 두 개의 상승 음 (띠링~)
+    oscillator.frequency.setValueAtTime(523.25, audioContext.currentTime); // C5
+    oscillator.frequency.setValueAtTime(659.25, audioContext.currentTime + 0.1); // E5
+    
+    gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+    
+    oscillator.start(audioContext.currentTime);
+    oscillator.stop(audioContext.currentTime + 0.3);
+  } catch (_) {}
 }
 
 function playWrong() {
@@ -337,7 +359,13 @@ function handleAnswer(selectedBtn) {
       state.score += points;
       $('score').textContent = state.score;
       btns[ci].classList.add('correct');
-      playCorrect();
+      
+      // 견종 영어 발음 재생
+      speakWord(correctBreed.english);
+      
+      // 정답 소리 재생
+      playCorrectSound();
+      
       setTimeout(() => { glowPhoto('correct'); launchConfetti(); }, 220);
       setTimeout(() => showBreedInfo(correctBreed, 'correct', advance), 350);
 
